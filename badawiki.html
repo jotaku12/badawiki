@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1.0" />
+<title>바다위키</title>
+<style>
+    :root {
+        --bg: #0f172a; --panel:#1e293b; --panel-light:#334155;
+        --text-main:#f8fafc; --text-dim:#94a3b8;
+        --accent:#38bdf8; --accent-bg:rgba(56,189,248,0.12);
+        --border:#475569; --warn:#f87171; --ext:#93c5fd;
+        --radius-lg:14px; --radius-md:8px; --radius-sm:4px;
+        --font-main: ui-sans-serif,-apple-system,BlinkMacSystemFont,"Noto Sans KR",Roboto,"Helvetica Neue",sans-serif;
+        --font-mono: ui-monospace,SFMono-Regular,Consolas,Menlo,monospace;
+    }
+    body{margin:0;background:var(--bg);color:var(--text-main);font-family:var(--font-main);display:flex;flex-direction:column;min-height:100vh;}
+    header{padding:12px 16px;background:linear-gradient(90deg,#0ea5e9 0%,#6366f1 100%);color:#fff;font-weight:600;font-size:15px;letter-spacing:-0.03em;display:flex;flex-wrap:wrap;align-items:center;gap:8px;}
+    header .logo{font-size:16px;font-weight:700;background:rgba(0,0,0,0.25);padding:6px 10px;border-radius:var(--radius-md);}
+    header .search-wrap{flex:1;min-width:140px;display:flex;align-items:center;background:rgba(0,0,0,0.25);border-radius:var(--radius-md);padding:6px 10px;gap:6px;}
+    header .search-wrap input{background:transparent;border:none;outline:none;color:#fff;flex:1;font-size:14px;}
+    header .search-wrap input::placeholder{color:rgba(255,255,255,0.6);}
+    header .mini-btns{display:flex;gap:6px;flex-wrap:wrap;}
+    header button.mini{background:rgba(0,0,0,0.25);border:1px solid rgba(255,255,255,0.25);color:#fff;font-size:12px;padding:6px 8px;border-radius:var(--radius-md);cursor:pointer;}
+    main{flex:1;display:flex;min-height:0;gap:12px;padding:12px;background:radial-gradient(circle at 20% 20%,rgba(56,189,248,0.07) 0%,rgba(15,23,42,0) 70%);}
+    .sidebar{width:240px;max-width:40%;background:var(--panel);border:1px solid var(--border);border-radius:var(--radius-lg);display:flex;flex-direction:column;min-height:0;}
+    .sidebar-header{padding:10px 12px;border-bottom:1px solid var(--border);font-size:13px;font-weight:600;color:var(--accent);background:rgba(56,189,248,0.07);border-top-left-radius:var(--radius-lg);border-top-right-radius:var(--radius-lg);display:flex;align-items:center;justify-content:space-between;}
+    .sidebar-list{flex:1;overflow-y:auto;font-size:14px;}
+    .page-item{padding:10px 12px;border-bottom:1px solid rgba(148,163,184,0.08);cursor:pointer;display:flex;flex-direction:column;gap:4px;}
+    .page-item:hover{background:var(--panel-light);}
+    .page-item.active{background:var(--accent-bg);box-shadow:0 0 0 1px var(--accent) inset;}
+    .page-item .title-row{display:flex;align-items:center;justify-content:space-between;font-weight:600;}
+    .page-item .meta{font-size:11px;color:var(--text-dim);display:flex;gap:8px;flex-wrap:wrap;}
+    .viewer-wrap{flex:1;background:var(--panel);border:1px solid var(--border);border-radius:var(--radius-lg);min-width:0;min-height:0;display:flex;flex-direction:column;}
+    .viewer-header{border-bottom:1px solid var(--border);padding:12px 16px;display:flex;flex-wrap:wrap;align-items:center;gap:8px;background:rgba(15,23,42,0.6);}
+    .viewer-title{font-size:16px;font-weight:700;flex:1;min-width:120px;display:flex;flex-wrap:wrap;gap:8px;align-items:baseline;}
+    .viewer-title small{font-size:11px;color:var(--text-dim);}
+    .viewer-header button{background:var(--accent-bg);color:var(--accent);border:1px solid var(--accent);border-radius:var(--radius-md);font-size:12px;padding:6px 8px;cursor:pointer;}
+    .viewer-body{flex:1;overflow-y:auto;padding:16px 20px 80px;line-height:1.5;font-size:14px;}
+    .viewer-body h1,.viewer-body h2,.viewer-body h3{font-weight:600;line-height:1.3;margin:1.5em 0 0.5em;}
+    .viewer-body h1{font-size:20px;border-bottom:1px solid var(--border);padding-bottom:4px;color:var(--accent);}
+    .viewer-body h2{font-size:16px;color:var(--accent);}
+    .viewer-body h3{font-size:14px;}
+    .viewer-body p{margin:0 0 1em;}
+    .viewer-body code{font-family:var(--font-mono);background:rgba(0,0,0,0.4);border:1px solid #000;font-size:12px;padding:2px 4px;border-radius:var(--radius-sm);}
+    .viewer-body ul{margin:0 0 1em 1.2em;padding:0;}
+    .viewer-body li{margin-bottom:0.4em;}
+
+    /* 인라인 편집 모드 */
+    .edit-container{display:none;flex-direction:column;gap:8px;}
+    .edit-toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:4px;}
+    .edit-toolbar button{background:var(--accent-bg);border:1px solid var(--accent);color:var(--accent);border-radius:var(--radius-md);font-size:12px;padding:6px 8px;cursor:pointer;}
+    .edit-title-row{display:flex;flex-direction:column;gap:4px;}
+    .edit-title-row input[type="text"]{background:var(--panel-light);border:1px solid var(--border);border-radius:var(--radius-md);color:var(--text-main);font-size:15px;padding:8px;outline:none;}
+    .edit-title-row .hint{font-size:11px;color:var(--text-dim);}
+    .edit-body-row textarea{width:100%;min-height:260px;background:var(--panel-light);border:1px solid var(--border);border-radius:var(--radius-md);color:var(--text-main);font-size:13px;line-height:1.4;padding:8px;font-family:var(--font-mono);white-space:pre-wrap;resize:none;}
+    .hint{font-size:11px;color:var(--text-dim);}
+
+    footer{font-size:11px;color:var(--text-dim);text-align:center;padding:12px;border-top:1px solid var(--border);background:rgba(0,0,0,0.2);}
+    footer b{color:var(--accent);}
+    @media(max-width:960px){ main{flex-direction:column;} .sidebar,.viewer-wrap{width:auto;max-width:100%;} }
+
+    /* 링크 */
+    a.internal{color:var(--accent);text-decoration:none;border-bottom:1px dashed rgba(56,189,248,0.45);}
+    a.internal:hover{background:var(--accent-bg);}
+    a.missing{color:var(--warn);border-bottom:1px dotted rgba(248,113,113,0.6);}
+    a.external{color:var(--ext);text-decoration:none;border-bottom:1px solid rgba(147,197,253,0.5);}
+    a.external:hover{background:rgba(147,197,253,0.12);}
+    .inline-note{font-size:13px;color:#fca5a5;background:rgba(239,68,68,0.08);border:1px solid rgba(239,68,68,0.35);padding:10px;border-radius:8px;}
+
+    /* 외부링크 카드 */
+    .link-card{border:1px solid var(--border);border-radius:10px;background:rgba(255,255,255,0.03);padding:10px;margin:8px 0;display:flex;gap:10px;align-items:center;}
+    .link-card img.preview{width:64px;height:64px;border-radius:8px;object-fit:cover;background:#0b1220;border:1px solid #0002;}
+    .link-card .meta{display:flex;flex-direction:column;gap:2px;min-width:0}
+    .link-card .meta .host{font-size:12px;color:var(--text-dim)}
+    .link-card .meta .title{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .link-card .meta .desc{font-size:12px;color:var(--text-dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+    /* 모달 공용 row */
+    .row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;}
+    .row label{font-size:12px;color:var(--text-dim);}
+
+    /* 일일 붙여넣기 모달 */
+    .modal-backdrop{position:fixed;inset:0;background:rgba(0,0,0,0.5);display:none;align-items:center;justify-content:center;z-index:50;}
+    .modal{width:min(880px,92vw);max-height:90vh;overflow:auto;background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:16px;box-shadow:0 20px 60px rgba(0,0,0,0.4);}
+    .modal h3{margin:0 0 10px 0;font-size:16px;}
+    .modal input[type="text"], .modal input[type="date"]{background:var(--panel-light);border:1px solid var(--border);border-radius:8px;color:var(--text-main);padding:8px;font-size:13px;}
+    .modal textarea{width:100%;min-height:240px;background:var(--panel-light);border:1px solid var(--border);border-radius:8px;color:var(--text-main);padding:10px;font-family:var(--font-mono);font-size:13px;}
+    .modal .actions{display:flex;gap:8px;justify-content:flex-end;margin-top:10px;}
+    .modal .actions button{background:var(--accent-bg);border:1px solid var(--accent);color:var(--accent);padding:8px 10px;border-radius:8px;cursor:pointer;font-size:12px;}
+    .modal .actions .ghost{background:transparent;border-color:var(--border);color:var(--text-dim);}
+</style>
+</head>
+<body>
+
+<header>
+    <div class="logo">🌊 바다위키</div>
+    <div class="search-wrap">
+        <span style="font-size:12px;opacity:.7;">🔍</span>
+        <input id="searchInput" placeholder="문서 검색 (예: 서핑, 바다위키 소개)" />
+    </div>
+    <div class="mini-btns">
+        <button class="mini" id="newPageBtn">+ 새 문서</button>
+        <button class="mini" id="dailyPasteBtn">일일 붙여넣기</button>
+        <button class="mini" id="copyLinkBtn">링크 복사</button>
+        <button class="mini" id="autoLinkToggle">자동링크: ON</button>
+        <button class="mini" id="wbEnToggle">단어경계(EN): ON</button>
+        <button class="mini" id="wbKoToggle">단어경계(KO): ON</button>
+        <button class="mini" id="previewToggle">링크 미리보기: ON</button>
+        <button class="mini" id="exportBtn">내보내기</button>
+        <button class="mini" id="importBtn">불러오기</button>
+    </div>
+    <input type="file" id="importFile" style="display:none" accept="application/json">
+</header>
+
+<main>
+    <!-- 왼쪽: 문서 리스트 -->
+    <section class="sidebar">
+        <div class="sidebar-header">
+            <span>문서 목록</span>
+            <span style="font-size:11px;color:var(--text-dim);" id="pageCountLabel">0 문서</span>
+        </div>
+        <div class="sidebar-list" id="pageList"></div>
+    </section>
+
+    <!-- 중앙: 뷰어 + 인라인 에디터 -->
+    <section class="viewer-wrap">
+        <div class="viewer-header">
+            <div class="viewer-title">
+                <span id="viewTitle">문서 제목</span>
+                <small id="viewMeta">-</small>
+            </div>
+            <button id="editBtn">편집</button>
+        </div>
+
+        <!-- 보기 모드 -->
+        <article class="viewer-body" id="viewContent">
+            <h1>바다위키에 오신 것을 환영합니다 🌊</h1>
+            <p><b>일일 붙여넣기</b> 버튼으로 대화/메모를 한 번에 붙여넣고 <b>날짜·카테고리</b>로 자동 저장하세요.</p>
+            <p>날짜 페이지: <code>일지/YYYY-MM-DD</code> · 카테고리 페이지: <code>카테고리/이름</code></p>
+            <ul>
+                <li><a class="internal" href="#일지 인덱스" data-internal="1">일지 인덱스</a></li>
+                <li><a class="internal" href="#카테고리 인덱스" data-internal="1">카테고리 인덱스</a></li>
+            </ul>
+        </article>
+
+        <!-- 편집 모드 (같은 영역에서 토글) -->
+        <div class="viewer-body edit-container" id="editContainer">
+            <div class="edit-toolbar">
+                <button id="makeLinkBtn" title="선택한 텍스트를 내부 링크로">링크 만들기</button>
+                <button id="saveBtn">저장</button>
+                <span class="hint">간단 MD(#, ##, -, `code`) + [[내부링크]] / [[https://...|라벨]]</span>
+            </div>
+            <div class="edit-title-row">
+                <input type="text" id="editTitle" placeholder="문서 제목을 입력하세요" />
+                <span class="hint" id="editInfo"></span>
+            </div>
+            <div class="edit-body-row">
+                <textarea id="editBody" placeholder="# 섹션 제목
+- [[서핑]]
+- [[https://wavepark.co.kr|웨이브파크]]"></textarea>
+            </div>
+        </div>
+    </section>
+</main>
+
+<!-- 일일 붙여넣기 모달 -->
+<div class="modal-backdrop" id="pasteModalBg">
+  <div class="modal">
+    <h3>일일 대화내용 붙여넣기</h3>
+    <div class="row">
+      <div>
+        <label>날짜</label><br/>
+        <input type="date" id="pasteDate">
+      </div>
+      <div style="flex:1;">
+        <label>카테고리(쉼표로 여러 개)</label><br/>
+        <input type="text" id="pasteCats" style="width:100%;" placeholder="예: 서핑, 물류, 개인"/>
+      </div>
+    </div>
+    <div class="row">
+      <label>내용 붙여넣기</label>
+      <textarea id="pasteText" placeholder="여기에 대화/메모 전체를 붙여넣기하세요. 처음 줄에 2025-11-02 같은 날짜가 있으면 자동 인식합니다."></textarea>
+    </div>
+    <div class="actions">
+      <button class="ghost" id="pasteCancel">취소</button>
+      <button id="pasteSave">저장</button>
+    </div>
+  </div>
+</div>
+
+<footer>
+    <b>바다위키</b> · 로컬 전용 개인 위키 · v0.6 · 저장 위치: 이 브라우저 localStorage
+</footer>
+
+<script>
+(function(){
+    const STORAGE_KEY="badawiki_pages_v01";
+    const AUTO_KEY="badawiki_autolink", WB_EN_KEY="badawiki_wb_en", WB_KO_KEY="badawiki_wb_ko", PREV_KEY="badawiki_preview";
+
+    function loadPages(){try{const t=localStorage.getItem(STORAGE_KEY);return t?JSON.parse(t):{};}catch(e){return{};}}
+    function savePages(db){localStorage.setItem(STORAGE_KEY,JSON.stringify(db));}
+
+    let pages=loadPages();
+    function ensureSeed(){
+        if(Object.keys(pages).length===0){
+            const now=Date.now();
+            pages["바다위키 소개"]={body:
+`# 바다위키란?
+- 오프라인, 단일 HTML
+- 내부 링크: [[서핑]]
+- 외부 링크: [[https://example.com|예시]]
+- 일일 붙여넣기: 날짜/카테고리 자동 저장 (일지/YYYY-MM-DD, 카테고리/...)`,updated:now};
+            pages["서핑"]={body:`# 서핑
+바다의 파도를 이용해 보드를 타는 액션 스포츠.`,updated:now};
+            savePages(pages);
+        }
+        if(!pages["일지 인덱스"]) pages["일지 인덱스"]={body:"# 일지 인덱스\n",updated:Date.now()};
+        if(!pages["카테고리 인덱스"]) pages["카테고리 인덱스"]={body:"# 카테고리 인덱스\n",updated:Date.now()};
+    }
+    ensureSeed();
+
+    // DOM
+    const pageListEl=document.getElementById("pageList");
+    const pageCountLb=document.getElementById("pageCountLabel");
+    const viewTitleEl=document.getElementById("viewTitle");
+    const viewMetaEl=document.getElementById("viewMeta");
+    const viewContentEl=document.getElementById("viewContent");
+    const editContainer=document.getElementById("editContainer");
+    const editTitleEl=document.getElementById("editTitle");
+    const editBodyEl=document.getElementById("editBody");
+    const editInfoEl=document.getElementById("editInfo");
+
+    const searchInput=document.getElementById("searchInput");
+    const newPageBtn=document.getElementById("newPageBtn");
+    const editBtn=document.getElementById("editBtn");
+    const saveBtn=document.getElementById("saveBtn");
+    const exportBtn=document.getElementById("exportBtn");
+    const importBtn=document.getElementById("importBtn");
+    const importFileEl=document.getElementById("importFile");
+    const makeLinkBtn=document.getElementById("makeLinkBtn");
+    const copyLinkBtn=document.getElementById("copyLinkBtn");
+    const autoLinkToggle=document.getElementById("autoLinkToggle");
+    const wbEnToggle=document.getElementById("wbEnToggle");
+    const wbKoToggle=document.getElementById("wbKoToggle");
+    const previewToggle=document.getElementById("previewToggle");
+    // paste modal
+    const pasteModalBg=document.getElementById("pasteModalBg");
+    const pasteDate=document.getElementById("pasteDate");
+    const pasteCats=document.getElementById("pasteCats");
+    const pasteText=document.getElementById("pasteText");
+    const pasteSave=document.getElementById("pasteSave");
+    const pasteCancel=document.getElementById("pasteCancel");
+    const dailyPasteBtn=document.getElementById("dailyPasteBtn");
+
+    let currentPageTitle=null;
+    let editing=false;
+
+    // toggles
+    let autoLinkEnabled=(localStorage.getItem(AUTO_KEY)??"true")==="true";
+    let wbEnEnabled=(localStorage.getItem(WB_EN_KEY)??"true")==="true";
+    let wbKoEnabled=(localStorage.getItem(WB_KO_KEY)??"true")==="true";
+    let previewEnabled=(localStorage.getItem(PREV_KEY)??"true")==="true";
+    function syncToggles(){
+        autoLinkToggle.textContent="자동링크: "+(autoLinkEnabled?"ON":"OFF");
+        wbEnToggle.textContent="단어경계(EN): "+(wbEnEnabled?"ON":"OFF");
+        wbKoToggle.textContent="단어경계(KO): "+(wbKoEnabled?"ON":"OFF");
+        previewToggle.textContent="링크 미리보기: "+(previewEnabled?"ON":"OFF");
+    } syncToggles();
+
+    // utils
+    function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
+    function enc(t){return encodeURIComponent(t);} function dec(h){try{return decodeURIComponent(h);}catch(e){return h;}}
+    function getAllTitlesSorted(){return Object.keys(pages).sort((a,b)=>b.length-a.length);}
+    const urlRe=/(https?:\/\/[^\s<>"']+)/g;
+    function isAsciiAlnum(ch){return /[A-Za-z0-9_]/.test(ch);}
+    function isHangul(ch){return /[\uAC00-\uD7A3]/.test(ch);}
+    function isBoundaryAt(text,idx,len){
+        const before=text[idx-1], after=text[idx+len];
+        let okB=true, okA=true;
+        if(wbEnEnabled){ if(before&&isAsciiAlnum(before))okB=false; if(after&&isAsciiAlnum(after))okA=false;}
+        if(wbKoEnabled){ if(before&&isHangul(before))okB=false; if(after&&isHangul(after))okA=false;}
+        return okB&&okA;
+    }
+
+    function externalLinkHtml(href,label){const H=esc(href),L=esc(label);return `<a class="external" href="${H}" target="_blank" rel="noopener noreferrer">🔗 ${L}</a>`;}
+    function autolinkAndEscape(text){
+        if(!autoLinkEnabled) return esc(text);
+        const titles=getAllTitlesSorted(); let i=0,out="";
+        while(i<text.length){
+            let bestIdx=-1,bestT=null;
+            for(const t of titles){
+                const idx=text.indexOf(t,i);
+                if(idx!==-1 && (bestIdx===-1 || idx<bestIdx || (idx===bestIdx && t.length>(bestT?bestT.length:0)))){
+                    if(isBoundaryAt(text,idx,t.length)){bestIdx=idx;bestT=t;}
+                }
+            }
+            if(bestIdx===-1){out+=esc(text.slice(i));break;}
+            out+=esc(text.slice(i,bestIdx));
+            const exists=!!pages[bestT]; const href="#"+enc(bestT);
+            out+=`<a class="internal ${exists?'':'missing'}" href="${href}" data-internal="1" ${exists?'':'title="문서 없음 — 클릭해 생성"'}>${esc(bestT)}</a>`;
+            i=bestIdx+bestT.length;
+        }
+        return out;
+    }
+    function linkifyAndAutolink(text){
+        let out="",last=0,m;
+        while((m=urlRe.exec(text))!==null){
+            out+=autolinkAndEscape(text.slice(last,m.index));
+            out+=externalLinkHtml(m[0],m[0]);
+            last=m.index+m[0].length;
+        }
+        out+=autolinkAndEscape(text.slice(last));
+        return out;
+    }
+    function renderBracketLinks(raw){
+        const re=/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g; let out="",last=0,m;
+        while((m=re.exec(raw))!==null){
+            out+=linkifyAndAutolink(raw.slice(last,m.index));
+            const target=(m[1]||"").trim(); const label=(m[2]||"").trim()||target;
+            if(/^https?:\/\//i.test(target)){ out+=externalLinkHtml(target,label); }
+            else{
+                const exists=!!pages[target]; const href="#"+enc(target);
+                out+=`<a class="internal ${exists?'':'missing'}" href="${href}" data-internal="1" ${exists?'':'title="문서 없음 — 클릭해 생성"'}>${esc(label)}</a>`;
+            }
+            last=m.index+m[0].length;
+        }
+        out+=linkifyAndAutolink(raw.slice(last));
+        return out;
+    }
+    function renderInline(text){
+        const parts=text.split(/`([^`]+)`/g); let out="";
+        for(let i=0;i<parts.length;i++){ out+= (i%2? `<code>${esc(parts[i])}</code>` : renderBracketLinks(parts[i])); }
+        return out;
+    }
+    function renderMarkdown(md){
+        const lines=(md||"").split(/\r?\n/); let html="",inList=false;
+        const close=()=>{if(inList){html+="</ul>";inList=false;}};
+        for(const raw of lines){
+            const line=raw.trimEnd();
+            if(/^#{3}\s+/.test(line)){close(); html+=`<h3>${renderInline(line.replace(/^#{3}\s+/,""))}</h3>`; continue;}
+            if(/^#{2}\s+/.test(line)){close(); html+=`<h2>${renderInline(line.replace(/^#{2}\s+/,""))}</h2>`; continue;}
+            if(/^#\s+/.test(line)){close(); html+=`<h1>${renderInline(line.replace(/^#\s+/,""))}</h1>`; continue;}
+            if(/^[-*+]\s+/.test(line)){ if(!inList){inList=true; html+="<ul>";} html+=`<li>${renderInline(line.replace(/^[-*+]\s+/,""))}</li>`; continue;}
+            else close();
+            if(line.trim()===""){ html+=`<p style="height:0.6em;"></p>`; continue;}
+            html+=`<p>${renderInline(line)}</p>`;
+        }
+        close(); return html;
+    }
+
+    function renderPageList(){
+        const q=(searchInput.value||"").trim().toLowerCase();
+        const entries=Object.entries(pages).sort((a,b)=>b[1].updated-a[1].updated)
+          .filter(([t,o])=>!q || t.toLowerCase().includes(q) || (o.body||"").toLowerCase().includes(q));
+        pageCountLb.textContent=entries.length+" 문서";
+        pageListEl.innerHTML="";
+        for(const [title,obj] of entries){
+            const item=document.createElement("div");
+            item.className="page-item"+(currentPageTitle===title?" active":"");
+            const updatedStr=new Date(obj.updated||0).toLocaleString();
+            item.innerHTML=`
+                <div class="title-row"><span>${esc(title)}</span>
+                <span style="font-size:11px;color:var(--accent);font-weight:500;">보기</span></div>
+                <div class="meta"><span>수정: ${esc(updatedStr)}</span>
+                <span style="max-width:140px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;color:var(--text-dim);">
+                    ${esc((obj.body||"").split("\n")[0]||"")}
+                </span></div>`;
+            item.addEventListener("click",()=>openPage(title));
+            pageListEl.appendChild(item);
+        }
+    }
+
+    function computeBacklinks(targetTitle){
+        const res=[],tgt=targetTitle;
+        for(const t of Object.keys(pages)){
+            if(t===tgt) continue;
+            const body=pages[t].body||"";
+            const re=new RegExp(String.raw`\\[\\[${tgt.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")}(?:\\|[^\\]]+)?\\]\\]`,"g");
+            if(re.test(body)){res.push(t);continue;}
+            const idx=body.indexOf(tgt);
+            if(idx!==-1 && isBoundaryAt(body,idx,tgt.length)) res.push(t);
+        }
+        return res.sort();
+    }
+    function injectBacklinks(title){
+        const backlinks=computeBacklinks(title);
+        const sec=document.createElement("section");
+        sec.innerHTML=`<h2>역링크</h2>${backlinks.length?'<ul>'+backlinks.map(t=>`<li><a class="internal" href="#${enc(t)}" data-internal="1">${esc(t)}</a></li>`).join('')+'</ul>':'<p class="hint">이 문서를 참조하는 문서가 없습니다.</p>'}`;
+        viewContentEl.appendChild(sec);
+    }
+
+    async function enhanceExternalLinks(container){
+        const links=container.querySelectorAll('a.external');
+        for(const a of links){
+            if(a.nextElementSibling?.classList?.contains('link-card')) continue;
+            const url=a.getAttribute('href'); let host=""; try{host=new URL(url).host;}catch(e){}
+            const card=document.createElement('div'); card.className='link-card';
+            const img=document.createElement('img'); img.className='preview'; img.alt='';
+            img.src=`https://www.google.com/s2/favicons?sz=64&domain=${encodeURIComponent(host||url)}`;
+            const meta=document.createElement('div'); meta.className='meta';
+            const title=document.createElement('div'); title.className='title'; title.textContent=a.textContent.replace(/^🔗\s*/,'');
+            const hostEl=document.createElement('div'); hostEl.className='host'; hostEl.textContent=host||url;
+            meta.appendChild(title); meta.appendChild(hostEl);
+            card.appendChild(img); card.appendChild(meta);
+            a.insertAdjacentElement('afterend',card);
+        }
+    }
+
+    function setEditMode(on){
+        editing=on;
+        if(on){
+            viewContentEl.style.display="none";
+            editContainer.style.display="flex";
+            editBtn.textContent="보기";
+        }else{
+            viewContentEl.style.display="";
+            editContainer.style.display="none";
+            editBtn.textContent="편집";
+        }
+    }
+
+    async function openPage(title,{fromHash=false,cameFromRedlink=false}={}){
+        currentPageTitle=title;
+        const page=pages[title];
+        viewTitleEl.textContent=title;
+        if(page){
+            viewMetaEl.textContent="마지막 수정: "+new Date(page.updated||0).toLocaleString();
+            viewContentEl.innerHTML=renderMarkdown(page.body||"");
+            injectBacklinks(title);
+            if(previewEnabled) enhanceExternalLinks(viewContentEl);
+            editTitleEl.value=title;
+            editBodyEl.value=page.body||"";
+            editInfoEl.textContent="수정 중";
+            setEditMode(false);
+        }else{
+            // 새 문서 템플릿
+            viewMetaEl.textContent="-";
+            viewContentEl.innerHTML=`<div class="inline-note"><b>‘${esc(title)}’</b> 문서는 아직 없습니다.
+            <br>편집 모드에서 내용을 작성하고 <b>저장</b>을 누르면 생성됩니다.</div>`;
+            editTitleEl.value=title;
+            editBodyEl.value=`# ${title}\n\n여기에 내용을 작성하세요.\n\n## 개요\n- \n\n## 관련 문서\n- [[바다위키 소개]]`;
+            editInfoEl.textContent="새 문서 작성 중 (템플릿)";
+            setEditMode(true);
+        }
+        renderPageList();
+        if(!fromHash) location.hash=enc(title);
+        if(cameFromRedlink) editTitleEl.focus();
+    }
+
+    function newPage(){
+        currentPageTitle="";
+        viewTitleEl.textContent="(새 문서)";
+        viewMetaEl.textContent="-";
+        viewContentEl.innerHTML="<p>아직 저장되지 않았습니다.</p>";
+        editTitleEl.value="";
+        editBodyEl.value="";
+        editInfoEl.textContent="새 문서 작성 중";
+        setEditMode(true);
+        location.hash="";
+        renderPageList();
+        editTitleEl.focus();
+    }
+
+    function ensurePage(title){
+        if(!pages[title]) pages[title]={body:`# ${title}\n`,updated:Date.now()};
+    }
+
+    function prependToPage(title,block){
+        ensurePage(title);
+        const body=pages[title].body||"";
+        pages[title].body=block+(body.startsWith("\n")?"":"\n")+body;
+        pages[title].updated=Date.now();
+    }
+
+    function rebuildIndexes(){
+        const dates=Object.keys(pages).filter(t=>/^일지\/\d{4}-\d{2}-\d{2}$/.test(t)).sort().reverse();
+        const dBody="# 일지 인덱스\n\n"+(dates.length?dates.map(t=>`- [[${t}|${t.replace(/^일지\//,"")}]]`).join("\n"):"_아직 일지가 없습니다._");
+        pages["일지 인덱스"]={body:dBody,updated:Date.now()};
+        const cats=Object.keys(pages).filter(t=>/^카테고리\//.test(t)).sort((a,b)=>a.localeCompare(b,"ko"));
+        const cBody="# 카테고리 인덱스\n\n"+(cats.length?cats.map(t=>`- [[${t}|${t.replace(/^카테고리\//,"")}]]`).join("\n"):"_아직 카테고리가 없습니다._");
+        pages["카테고리 인덱스"]={body:cBody,updated:Date.now()};
+        savePages(pages);
+    }
+
+    function saveCurrent(){
+        const newTitle=(editTitleEl.value||"").trim()||"제목없음";
+        const newBody=editBodyEl.value;
+        if(currentPageTitle && currentPageTitle!==newTitle && pages[currentPageTitle]) delete pages[currentPageTitle];
+        pages[newTitle]={body:newBody,updated:Date.now()};
+        rebuildIndexes();
+        openPage(newTitle);
+        setEditMode(false);
+    }
+
+    function exportAll(){
+        const blob=new Blob([JSON.stringify(pages,null,2)],{type:"application/json;charset=utf-8"});
+        const url=URL.createObjectURL(blob); const a=document.createElement("a");
+        a.href=url; a.download="badawiki-backup-"+new Date().toISOString().replace(/[:.]/g,"-")+".json";
+        document.body.appendChild(a); a.click(); setTimeout(()=>{document.body.removeChild(a); URL.revokeObjectURL(url);},0);
+    }
+    function importAll(file){
+        const r=new FileReader();
+        r.onload=e=>{
+            try{
+                const parsed=JSON.parse(e.target.result);
+                if(parsed && typeof parsed==="object"){
+                    pages=parsed; savePages(pages); rebuildIndexes(); renderPageList();
+                    const first=Object.keys(pages)[0]; if(first) openPage(first); else newPage();
+                }else alert("JSON 형식이 올바르지 않습니다.");
+            }catch(err){alert("불러오기 실패: "+err.message);}
+        };
+        r.readAsText(file,"utf-8");
+    }
+
+    // 일일 붙여넣기
+    function openPasteModal(){
+        pasteText.value=""; pasteCats.value="";
+        const today=new Date();
+        pasteDate.valueAsDate=new Date(today.getFullYear(),today.getMonth(),today.getDate());
+        pasteModalBg.style.display="flex"; pasteText.focus();
+    }
+    function closePasteModal(){pasteModalBg.style.display="none";}
+
+    function autoDetectDate(str){
+        const re=/^\s*(\d{4})[-./](\d{2})[-./](\d{2})/m;
+        const m=str.match(re);
+        if(m){const y=+m[1],mo=+m[2],d=+m[3];
+            if(y>=1970&&mo>=1&&mo<=12&&d>=1&&d<=31){
+                const pad=n=>String(n).padStart(2,"0");
+                return `${y}-${pad(mo)}-${pad(d)}`;
+            }
+        }
+        return null;
+    }
+    function catsArray(input){return (input||"").split(",").map(s=>s.trim()).filter(Boolean);}
+
+    function saveDailyPaste(){
+        const raw=pasteText.value||"";
+        let dateStr=pasteDate.value||"";
+        if(!dateStr){
+            const found=autoDetectDate(raw);
+            if(found){dateStr=found; pasteDate.value=found;}
+            if(!dateStr){
+                const t=new Date(),pad=n=>String(n).padStart(2,"0");
+                dateStr=`${t.getFullYear()}-${pad(t.getMonth()+1)}-${pad(t.getDate())}`;
+            }
+        }
+        const cats=catsArray(pasteCats.value);
+        const dayTitle=`일지/${dateStr}`;
+        const now=new Date();
+        const timeStr=now.toTimeString().slice(0,8);
+        const catsLine=cats.length?`\n_카테고리:_ `+cats.map(c=>`[[카테고리/${c}|${c}]]`).join(", ")+"\n":"\n";
+        const block=`## ${timeStr}\n${raw}\n${catsLine}\n`;
+        prependToPage(dayTitle,block);
+        cats.forEach(c=>{
+            const catTitle=`카테고리/${c}`;
+            ensurePage(catTitle);
+            const line=`- [${dateStr}] [[${dayTitle}|일지]]`;
+            if(!(pages[catTitle].body||"").includes(line)){
+                pages[catTitle].body=(pages[catTitle].body.startsWith("# ")?pages[catTitle].body+"\n":pages[catTitle].body);
+                pages[catTitle].body=pages[catTitle].body.replace(/\n+$/,"")+"\n"+line+"\n";
+                pages[catTitle].updated=Date.now();
+            }
+        });
+        rebuildIndexes();
+        savePages(pages);
+        closePasteModal();
+        openPage(dayTitle);
+    }
+
+    // events
+    searchInput.addEventListener("input",renderPageList);
+    newPageBtn.addEventListener("click",newPage);
+    editBtn.addEventListener("click",()=>{
+        if(editing){ setEditMode(false); }
+        else{
+            if(currentPageTitle){
+                const p=pages[currentPageTitle];
+                editTitleEl.value=currentPageTitle;
+                editBodyEl.value=p?p.body||"":editBodyEl.value;
+                editInfoEl.textContent=p?"수정 중":"새 문서 작성 중";
+            }
+            setEditMode(true);
+            editTitleEl.focus();
+        }
+    });
+    saveBtn.addEventListener("click",saveCurrent);
+    exportBtn.addEventListener("click",exportAll);
+    importBtn.addEventListener("click",()=>importFileEl.click());
+    importFileEl.addEventListener("change",e=>{const f=e.target.files[0]; if(f) importAll(f); importFileEl.value="";});
+
+    makeLinkBtn.addEventListener("click",()=>{
+        const ta=editBodyEl,s=ta.selectionStart??0,e=ta.selectionEnd??0;
+        const sel=(ta.value||"").slice(s,e);
+        const target=prompt("링크 대상 문서 제목:",sel||""); if(!target)return;
+        const label=sel&&sel.trim()?sel.trim():target.trim();
+        const syntax=(label===target)?`[[${target}]]`:`[[${target}|${label}]]`;
+        ta.value=ta.value.slice(0,s)+syntax+ta.value.slice(e);
+        const pos=s+syntax.length; ta.setSelectionRange(pos,pos); ta.focus();
+    });
+
+    copyLinkBtn.addEventListener("click",async()=>{
+        const title=currentPageTitle||editTitleEl.value||"";
+        const url=location.origin+location.pathname+"#"+enc(title||"");
+        try{await navigator.clipboard.writeText(url);
+            copyLinkBtn.textContent="복사됨!"; setTimeout(()=>copyLinkBtn.textContent="링크 복사",1000);
+        }catch(e){const t=document.createElement("textarea");t.value=url;document.body.appendChild(t);t.select();document.execCommand("copy");document.body.removeChild(t);alert("링크가 복사되었습니다:\n"+url);}
+    });
+
+    autoLinkToggle.addEventListener("click",()=>{autoLinkEnabled=!autoLinkEnabled;localStorage.setItem(AUTO_KEY,autoLinkEnabled?"true":"false");syncToggles();if(currentPageTitle)openPage(currentPageTitle,{fromHash:true});});
+    wbEnToggle.addEventListener("click",()=>{wbEnEnabled=!wbEnEnabled;localStorage.setItem(WB_EN_KEY,wbEnEnabled?"true":"false");syncToggles();if(currentPageTitle)openPage(currentPageTitle,{fromHash:true});});
+    wbKoToggle.addEventListener("click",()=>{wbKoEnabled=!wbKoEnabled;localStorage.setItem(WB_KO_KEY,wbKoEnabled?"true":"false");syncToggles();if(currentPageTitle)openPage(currentPageTitle,{fromHash:true});});
+    previewToggle.addEventListener("click",()=>{previewEnabled=!previewEnabled;localStorage.setItem(PREV_KEY,previewEnabled?"true":"false");syncToggles();if(currentPageTitle)openPage(currentPageTitle,{fromHash:true});});
+
+    viewContentEl.addEventListener("click",e=>{
+        const a=e.target.closest("a[data-internal]"); if(a){e.preventDefault();const target=dec(a.getAttribute("href").slice(1));const isMissing=a.classList.contains("missing");openPage(target,{cameFromRedlink:isMissing});}
+    });
+    window.addEventListener("hashchange",()=>{const h=location.hash.replace(/^#/,"");if(h){const t=dec(h);if(t!==currentPageTitle)openPage(t,{fromHash:true});}});
+
+    dailyPasteBtn.addEventListener("click",openPasteModal);
+    pasteCancel.addEventListener("click",closePasteModal);
+    pasteModalBg.addEventListener("click",e=>{if(e.target===pasteModalBg)closePasteModal();});
+    pasteText.addEventListener("input",()=>{if(!pasteDate.value){const found=pasteText.value&&autoDetectDate(pasteText.value);if(found)pasteDate.value=found;}});
+    pasteSave.addEventListener("click",saveDailyPaste);
+
+    // init
+    renderPageList();
+    rebuildIndexes();
+    const initHash=location.hash.replace(/^#/,"");
+    if(initHash){openPage(dec(initHash),{fromHash:true});}
+    else{const first=Object.keys(pages)[0];if(first)openPage(first);else newPage();}
+})();
+</script>
+
+</body>
+</html>
